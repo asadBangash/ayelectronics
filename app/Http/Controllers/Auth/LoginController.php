@@ -7,6 +7,8 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
+use Throwable;
 use Cache;
 use DB;
 
@@ -43,18 +45,48 @@ class LoginController extends Controller
 
     public function showLoginForm()
     {
-        //getting theme
-        if(isset($_COOKIE['theme']))
-            $theme = $_COOKIE['theme'];
-        else
-            $theme = 'light';
-        //get general setting value
-        $general_setting =  Cache::remember('general_setting', 60*60*24*365, function () {
-            return DB::table('general_settings')->latest()->first();
-        });
+        $theme = $_COOKIE['theme'] ?? 'light';
 
-        $numberOfUserAccount = \App\Models\User::where('is_active', true)->count();
-        return view('backend.auth.login', compact('theme', 'general_setting', 'numberOfUserAccount'));
+        $defaults = [
+            'site_title' => config('app.name'),
+            'site_logo' => null,
+            'font_css' => null,
+            'auth_css' => '',
+            'disable_forgot_password' => 0,
+            'disable_signup' => 1,
+            'developed_by' => '',
+            'package_id' => null,
+        ];
+
+        $general_setting = (object) $defaults;
+        try {
+            if (Schema::hasTable('general_settings')) {
+                $fromDb = Cache::remember('general_setting', 60 * 60 * 24 * 365, function () {
+                    return DB::table('general_settings')->latest()->first();
+                });
+                if ($fromDb !== null) {
+                    $general_setting = (object) array_merge($defaults, (array) $fromDb);
+                }
+            }
+        } catch (Throwable $e) {
+            //
+        }
+
+        $numberOfUserAccount = 0;
+        try {
+            if (Schema::hasTable('users')) {
+                $numberOfUserAccount = \App\Models\User::where('is_active', true)->count();
+            }
+        } catch (Throwable $e) {
+            //
+        }
+
+        return view('backend.auth.login', [
+            'theme' => $theme,
+            'general_setting' => $general_setting,
+            'numberOfUserAccount' => $numberOfUserAccount,
+            'activeNav' => 'login',
+        ]);
     }
 
     public function login(Request $request)
@@ -91,6 +123,6 @@ class LoginController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect('/login'); // Replace with your desired URL
+        return redirect()->route('login');
     }
 }

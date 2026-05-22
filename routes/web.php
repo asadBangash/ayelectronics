@@ -14,7 +14,6 @@
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\TaxController;
-use Illuminate\Support\Facades\Artisan;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SaleController;
@@ -33,7 +32,7 @@ use App\Http\Controllers\ChallanController;
 use App\Http\Controllers\CourierController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\HolidayController;
-use App\Http\Controllers\InstallController;
+use App\Http\Controllers\WebsiteController;
 use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\PrinterController;
 use App\Http\Controllers\ProductController;
@@ -73,44 +72,21 @@ use App\Http\Controllers\ReturnPurchaseController;
 use App\Http\Controllers\ExpenseCategoryController;
 use App\Http\Controllers\InstallmentPlanController;
 
-Route::get('migrate', function() {
-	Artisan::call('migrate');
-    Artisan::call('db:seed');
-	dd('migrated');
-});
-
-Route::get('clear',function() {
-    Artisan::call('optimize:clear');
-    cache()->forget('biller_list');
-    cache()->forget('brand_list');
-    cache()->forget('category_list');
-    cache()->forget('coupon_list');
-    cache()->forget('customer_list');
-    cache()->forget('customer_group_list');
-    cache()->forget('product_list');
-    cache()->forget('product_list_with_variant');
-    cache()->forget('warehouse_list');
-    cache()->forget('table_list');
-    cache()->forget('tax_list');
-    cache()->forget('currency');
-    cache()->forget('general_setting');
-    cache()->forget('pos_setting');
-    cache()->forget('user_role');
-    cache()->forget('permissions');
-    cache()->forget('role_has_permissions');
-    cache()->forget('role_has_permissions_list');
-    dd('cleared');
-});
-
 Route::get('update-coupon', [CouponController::class, 'updateCoupon']);
 
-Route::controller(InstallController::class)->group(function () {
-    Route::get('install/step-1', 'installStep1')->name('install-step-1');
-    Route::get('install/step-2', 'installStep2')->name('install-step-2');
-    Route::get('install/step-3', 'installStep3')->name('install-step-3');
-    Route::post('install/process', 'installProcess')->name('install-process');
-    Route::get('install/step-4', 'installStep4')->name('install-step-4');
-});
+/** Public storefront (AY Electronics template); admin app lives behind /dashboard after login */
+Route::get('/', [WebsiteController::class, 'home'])->name('website.home');
+Route::get('/about', [WebsiteController::class, 'about'])->name('website.about');
+Route::get('/contact', [WebsiteController::class, 'contact'])->name('website.contact');
+/** POS backend already binds `/products` — public catalog lives under `/browse`. */
+Route::get('/browse', [WebsiteController::class, 'products'])->name('website.products');
+Route::get('/browse/category/{slug}', [WebsiteController::class, 'category'])->name('website.category')->where(
+    'slug',
+    implode('|', array_keys((array) config('website.categories', [])))
+);
+Route::get('/browse/p/{slug}', [WebsiteController::class, 'product'])->name('website.product')->where('slug', '[a-z0-9-]+');
+Route::get('/offers', [WebsiteController::class, 'offers'])->name('website.offers');
+Route::get('/installments', [WebsiteController::class, 'installments'])->name('website.installments');
 
 Auth::routes();
 
@@ -135,7 +111,6 @@ Route::group(['middleware' => ['common', 'auth', 'active']], function() {
     Route::delete('/translations/{id}', [TranslationController::class, 'destroy']);
 
     Route::controller(HomeController::class)->group(function () {
-        Route::get('/', 'index');
         Route::get('/dashboard', 'dashboard');
 
         Route::get('new-release', 'newVersionReleasePage')->name('new-release');

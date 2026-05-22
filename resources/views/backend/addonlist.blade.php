@@ -43,11 +43,11 @@
             <tbody>
                 @if (!config('database.connections.saleprosaas_landlord'))
                 <tr>
-                    <td>SaleProSaaS</td>
-                    <td>It's a standalone application to start subscription business with SalePro. It is a multi tenant system and each client will have their separate database. This application comes with free landing page, unlimited custom pages, blog, payment gateway and lots more.</td>
+                    <td>{{ config('app.name') }} — SaaS platform</td>
+                    <td>Standalone subscription platform that pairs with {{ config('app.name') }}. It is multi-tenant: each client gets a separate database, with landing pages, custom pages, blog, payments, and more.</td>
                     <td>
                         <div class="btn-group">
-                            <a target="_blank" href="https://lion-coders.com/software/salepro-saas-pos-inventory-saas-php-script" class="btn btn-primary btn-sm" title="SalePro Saas"><i class="dripicons-basket"></i> Buy Now</a>&nbsp;&nbsp;
+                            <a target="_blank" href="https://lion-coders.com/software/salepro-saas-pos-inventory-saas-php-script" class="btn btn-primary btn-sm" title="{{ config('app.name') }} — SaaS"><i class="dripicons-basket"></i> Buy Now</a>&nbsp;&nbsp;
                             <button type="button" class="btn btn-info btn-sm" data-toggle="modal" data-target="#installSaasModal">
                                 <i class="dripicons-download"></i> Install
                             </button>
@@ -56,8 +56,8 @@
                 </tr>
                 @endif
                 <tr>
-                    <td>SalePro{{$isLandlord ? 'SaaS' : ''}} eCommerce</td>
-                    <td>Start an eCommerce store and manage all aspects of your eCommerce site from within SalePro{{$isLandlord ? 'SaaS' : ''}}. From inventories, customers, deliveries to CMS website, SEO and everything in between!</td>
+                    <td>{{ config('app.name') }}{{$isLandlord ? ' SaaS' : ''}} eCommerce</td>
+                    <td>Start an eCommerce store and manage your site from within {{ config('app.name') }}{{$isLandlord ? ' SaaS' : ''}}: inventory, customers, deliveries, CMS, SEO, and more.</td>
                     <td>
                         <div class="btn-group">
                         @php
@@ -71,7 +71,7 @@
                         @endphp
 
                         @if (!$ecommerceInstalled)
-                            <a target="_blank" href="{{ $buyNowUrl }}" class="btn btn-primary btn-sm" title="SalePro eCommerce">
+                            <a target="_blank" href="{{ $buyNowUrl }}" class="btn btn-primary btn-sm" title="{{ config('app.name') }} eCommerce addon">
                                 <i class="dripicons-basket"></i> Buy Now
                             </a>&nbsp;&nbsp;
                             <button type="button" class="btn btn-info btn-sm" data-toggle="modal" data-target="#installeCommerceModal">
@@ -86,8 +86,8 @@
                     </td>
                 </tr>
                 <tr>
-                    <td>SalePro{{$isLandlord ? 'SaaS' : ''}} Mobile App</td>
-                    <td>SalePro{{$isLandlord ? 'SaaS' : ''}} Mobile App - All-in-one mobile POS, inventory, HRM & accounting management app.</td>
+                    <td>{{ config('app.name') }}{{$isLandlord ? ' SaaS' : ''}} Mobile App</td>
+                    <td>Companion mobile POS, inventory, HRM &amp; accounting for {{ config('app.name') }}{{$isLandlord ? ' SaaS' : ''}}.</td>
                     <td>
                         <div class="btn-group">
                             @php
@@ -116,8 +116,8 @@
                     </td>
                 </tr>
                 <tr>
-                    <td>SalePro{{$isLandlord ? 'SaaS' : ''}} WooCommerce</td>
-                    <td>An addon to integrate SalePro{{$isLandlord ? 'SaaS' : ''}} with your existing WooCommerce website.</td>
+                    <td>{{ config('app.name') }}{{$isLandlord ? ' SaaS' : ''}} WooCommerce</td>
+                    <td>Integrates {{ config('app.name') }}{{$isLandlord ? ' SaaS' : ''}} with your existing WooCommerce store.</td>
                     <td>
                         <div class="btn-group">
                             @php
@@ -156,7 +156,7 @@
         <div class="modal-content">
             {!! Form::open(['route' => 'saas.install', 'method' => 'post']) !!}
             <div class="modal-header">
-                <h5 class="modal-title">Install SaleProSaaS</h5>
+                <h5 class="modal-title">Install SaaS platform</h5>
                 <button type="button" data-dismiss="modal" aria-label="Close" class="close"><span aria-hidden="true"><i class="dripicons-cross"></i></span></button>
             </div>
             <div class="modal-body">

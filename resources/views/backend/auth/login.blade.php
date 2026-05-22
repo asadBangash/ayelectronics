@@ -1,235 +1,291 @@
-<!DOCTYPE html>
-<html>
-  <head>
-    <meta charset="utf-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <title>{{$general_setting->site_title}}</title>
-    <meta name="description" content="">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="robots" content="all,follow">
-    <link rel="manifest" href="{{url('manifest.json')}}">
-    @if(!config('database.connections.saleprosaas_landlord'))
-    <link rel="icon" type="image/png" href="{{url('logo', $general_setting->site_logo)}}" />
-    <!-- Bootstrap CSS-->
-    <link rel="stylesheet" href="<?php echo asset('vendor/bootstrap/css/bootstrap.min.css') ?>" type="text/css">
-    <!-- Font Awesome CSS-->
-    <link rel="preload" href="<?php echo asset('vendor/font-awesome/css/font-awesome.min.css') ?>" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <noscript><link href="<?php echo asset('vendor/font-awesome/css/font-awesome.min.css') ?>" rel="stylesheet"></noscript>
-    <!-- login stylesheet-->
-    <link rel="stylesheet" href="<?php echo asset('css/auth.css') ?>" id="theme-stylesheet" type="text/css">
-    @else
-    <link rel="icon" type="image/png" href="{{url('../../logo', $general_setting->site_logo)}}" />
-    <!-- Bootstrap CSS-->
-    <link rel="stylesheet" href="<?php echo asset('../../vendor/bootstrap/css/bootstrap.min.css') ?>" type="text/css">
-    <!-- Font Awesome CSS-->
-    <link rel="preload" href="<?php echo asset('../../vendor/font-awesome/css/font-awesome.min.css') ?>" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <noscript><link href="<?php echo asset('../../vendor/font-awesome/css/font-awesome.min.css') ?>" rel="stylesheet"></noscript>
-    <!-- login stylesheet-->
-    <link rel="stylesheet" href="<?php echo asset('../../css/auth.css') ?>" id="theme-stylesheet" type="text/css">
-    @endif
+@extends('layouts.website')
 
-    <!-- Google fonts -->
-    @if($general_setting->font_css)
-      {!! $general_setting->font_css !!}
-    @else
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,100..900&display=swap" rel="stylesheet">
-    @endif
+@section('title', __('db.LogIn') . ' | ' . ($general_setting->site_title ?? config('app.name')))
+@section('meta_description', 'Staff sign-in for the admin panel.')
 
-    <!-- Custom CSS from general settings -->
-    {!! $general_setting->auth_css !!}
-  </head>
-  <body>
-    <div class="page login-page">
-      <div class="container">
-        <div class="form-outer text-center d-flex align-items-center">
-          <div class="form-inner">
-            <div class="logo">
-                @if($general_setting->site_logo)
-                <img src="{{url('logo', $general_setting->site_logo)}}" width="110">
-                @else
-                <span>{{$general_setting->site_title}}</span>
+@if(!empty($general_setting->font_css))
+    @push('head')
+        {!! $general_setting->font_css !!}
+    @endpush
+@endif
+
+@if(!empty($general_setting->auth_css))
+    @push('styles')
+        {!! $general_setting->auth_css !!}
+    @endpush
+@endif
+
+@push('head')
+    <meta name="robots" content="noindex,follow">
+    <link rel="manifest" href="{{ url('manifest.json') }}">
+    @if(!empty($general_setting->site_logo))
+        @if(!config('database.connections.saleprosaas_landlord'))
+            <link rel="icon" type="image/png" href="{{ url('logo', $general_setting->site_logo) }}" />
+        @else
+            <link rel="icon" type="image/png" href="{{ url('../../logo', $general_setting->site_logo) }}" />
+        @endif
+    @endif
+@endpush
+
+@push('styles')
+    <style>
+        .ly-alert {
+            font-size: .9rem;
+            padding: 12px 14px;
+            border-radius: var(--r, 10px);
+            margin-bottom: 16px;
+            text-align: left;
+            border: 1px solid var(--bd, #e2e8f0)
+        }
+
+        .ly-alert--danger {
+            background: rgba(239, 68, 68, .08);
+            color: #991b1b;
+            border-color: rgba(239, 68, 68, .35)
+        }
+
+        .ly-alert--ok {
+            background: rgba(34, 197, 94, .08);
+            color: #166534;
+            border-color: rgba(34, 197, 94, .35)
+        }
+
+        .login-fld-wrap {
+            margin-bottom: 16px;
+            text-align: left
+        }
+
+        .login-fld-wrap label {
+            font-size: .82rem;
+            font-weight: 600;
+            color: var(--muted, #64748b);
+            display: block;
+            margin-bottom: 6px;
+            font-family: var(--fb, inherit)
+        }
+
+        .login-fld {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid var(--bd, #e2e8f0);
+            border-radius: var(--r, 10px);
+            font-family: var(--fb, inherit);
+            font-size: 1rem
+        }
+
+        .login-pass-wrap {
+            position: relative
+        }
+
+        .toggle-pass {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: var(--muted, #64748b);
+            background: none;
+            border: 0;
+            padding: 4px
+        }
+
+        .login-links {
+            margin-top: 18px;
+            font-size: .9rem
+        }
+
+        .login-links a {
+            color: var(--p, #1b3fc4);
+            font-weight: 600
+        }
+
+        .login-demo {
+            background: rgba(255, 255, 255, .95);
+            border: 1px solid var(--bd, #e2e8f0);
+            padding: 16px;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 99;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            align-items: center;
+            font-size: 11px;
+            color: var(--muted, #64748b)
+        }
+
+        .login-demo .btn-sm {
+            padding: 6px 12px;
+            font-size: .75rem
+        }
+    </style>
+@endpush
+
+@section('content')
+    <section class="sec" style="padding-top:100px;padding-bottom:88px">
+        <div class="con" style="max-width:440px;margin:0 auto">
+            <div class="wc" style="text-align:center">
+                <div class="wico" style="margin:0 auto 16px"><i class="fas fa-user-shield"></i></div>
+                <h2 class="ttl" style="font-size:1.35rem;margin-bottom:8px">{{ __('db.LogIn') }}</h2>
+                <p style="margin:0 0 24px;color:var(--muted)">Staff portal — same look as our public website.</p>
+
+                <div style="margin-bottom:20px">
+                    @if(!empty($general_setting->site_logo))
+                        <img src="{{ url('logo', $general_setting->site_logo) }}" alt=""
+                            style="max-height:64px;width:auto;">
+                    @else
+                        <div class="ttl" style="font-size:1.4rem;line-height:1.2">{{ $general_setting->site_title }}</div>
+                    @endif
+                </div>
+
+                @if (session()->has('delete_message'))
+                    <div class="ly-alert ly-alert--danger" role="alert">{{ session()->get('delete_message') }}</div>
+                @endif
+                @if (session()->has('message'))
+                    <div class="ly-alert ly-alert--ok" role="alert">{!! session()->get('message') !!}</div>
+                @endif
+                @if (session()->has('not_permitted'))
+                    <div class="ly-alert ly-alert--danger" role="alert">{{ session()->get('not_permitted') }}</div>
+                @endif
+
+                <form method="POST" action="{{ route('login') }}" id="login-form">
+                    @csrf
+                    <div class="login-fld-wrap">
+                        <label for="login-username">{{ __('db.UserName') }}</label>
+                        <input id="login-username" type="text" name="name" required class="login-fld" value=""
+                            autocomplete="username">
+                    </div>
+                    <div class="login-fld-wrap login-pass-wrap">
+                        <label for="login-password">{{ __('db.Password') }}</label>
+                        <input id="login-password" type="password" name="password" required class="login-fld" value=""
+                            autocomplete="current-password" style="padding-right:42px;">
+                        <button type="button" class="toggle-pass" id="togglePassword" aria-label="Show password"><i class="fas fa-eye-slash"></i></button>
+                    </div>
+
+                    @if (session()->has('error'))
+                        <p style="margin:0 0 16px;color:#b91c1c;font-weight:600;text-align:center;">
+                            {{ session()->get('error') }}</p>
+                    @endif
+
+                    <button type="submit" class="btn bp" style="width:100%;justify-content:center;"><i class="fas fa-sign-in-alt"></i>
+                        {{ __('db.LogIn') }}</button>
+                </form>
+
+                <div class="login-links">
+                    @if(($general_setting->disable_forgot_password ?? 0) == 0)
+                        <div style="margin-bottom:10px">
+                            <a href="{{ route('password.request') }}">{{ __('db.Forgot Password?') }}</a>
+                        </div>
+                    @endif
+
+                    @if(($general_setting->disable_signup ?? 1) == 0)
+                        <div class="register-section">
+                            {{ __('db.Do not have an account?') }}
+                            <a href="{{ url('register') }}">{{ __('db.Register') }}</a>
+                        </div>
+                    @endif
+                </div>
+
+                @if(!empty($general_setting->developed_by))
+                    <div style="margin-top:28px;font-size:.85rem;color:var(--muted);">
+                        {{ __('db.Developed By') }}
+                        <span>{{ $general_setting->developed_by }}</span>
+                    </div>
                 @endif
             </div>
-            @if(session()->has('delete_message'))
-            <div class="alert alert-danger alert-dismissible text-center"><button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>{{ session()->get('delete_message') }}</div>
-            @endif
-            @if(session()->has('message'))
-              <div class="alert alert-success alert-dismissible text-center"><button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>{!! session()->get('message') !!}</div>
-            @endif
-            @if(session()->has('not_permitted'))
-              <div class="alert alert-danger alert-dismissible text-center"><button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>{{ session()->get('not_permitted') }}</div>
-            @endif
-            <form method="POST" action="{{ route('login') }}" id="login-form">
-              @csrf
-              <div class="form-group-material">
-                <input id="login-username" type="text" name="name" required class="input-material" value="">
-                <label for="login-username" class="label-material">{{__('db.UserName')}}</label>
-                @if(session()->has('error'))
-                    <p>
-                        <strong>{{ session()->get('error') }}</strong>
-                    </p>
-                @endif
-              </div>
-
-              <div class="form-group-material">
-                <input id="login-password" type="password" name="password" required class="input-material" value="">
-                <label for="login-password" class="label-material">{{__('db.Password')}}</label>
-                <!-- Eye Icon -->
-                <span id="togglePassword" class="position-absolute" style="right: 0; top: 50%; transform: translateY(-50%); cursor: pointer;">
-                    <i class="fa fa-eye-slash"></i>
-                </span>
-                @if(session()->has('error'))
-                    <p>
-                        <strong>{{ session()->get('error') }}</strong>
-                    </p>
-                @endif
-              </div>
-              <button type="submit" class="btn btn-primary btn-block">{{__('db.LogIn')}}</button>
-            </form>
-
-            @if($general_setting->disable_forgot_password == 0)
-            <a href="{{ route('password.request') }}" class="forgot-pass">{{__('db.Forgot Password?')}}</a>
-            @endif
-
-            @if($general_setting->disable_signup == 0)
-            <p class="register-section">
-              {{__('db.Do not have an account?')}}
-              <a href="{{url('register')}}" class="signup register-section">{{__('db.Register')}}</a>
-            </p>
-            @endif
-          </div>
-          <div class="copyrights text-center">
-            <p>{{__('db.Developed By')}} <span class="external">{{$general_setting->developed_by}}</span></p>
-          </div>
+            <div style="text-align:center;margin-top:20px;font-size:.9rem">
+                <a href="{{ route('website.home') }}" class="bo btn" style="text-decoration:none"><i class="fas fa-arrow-left"></i>
+                    Back to website</a>
+            </div>
         </div>
-      </div>
+    </section>
 
-      <!-- This section for demo only-->
-      @if(!env('USER_VERIFIED') && !config('database.connections.saleprosaas_landlord'))
-      <div class="switch-theme" id="switch-theme" style="background-color:rgba(255,255,255,0.9);border:1px solid #999;padding:15px;position:fixed;bottom:0px;left:0px;right:0px;z-index:99">
-        <div class="row">
-          <div class="col-md-4 text-center">
-            <div class="" style="font-size:11px;color:#666;margin-bottom:15px">Login as</div>
-            <button type="submit" class="btn btn-sm btn-success admin-btn">Admin</button>
-            <button type="submit" class="btn btn-sm btn-info staff-btn">Staff</button>
-            <button type="submit" class="btn btn-sm btn-dark customer-btn">Customer</button>
-          </div>
-          <div class="col-md-8 text-center">
-            <hr class="d-lg-none d-md-none d-sm-block">
-            <div class="text-center" style="font-size:11px;color:#666;margin-bottom:15px">Premium Add-ons</div>
-            <a href="https://salepropos.com/ecommerce/" class="btn btn-primary btn-sm">eCommerce</a>
-            <a href="?demo_db_name=sale_woocom" class="btn btn-primary btn-sm demo-btn">WooCommerce</a>
-            <a href="https://lion-coders.com/software/salepro-saas-pos-inventory-saas-php-script"  target="_blank" class="btn btn-primary btn-sm">SAAS</a>
-                        <br><br>
-          </div>
+    @if (!env('USER_VERIFIED') && !config('database.connections.saleprosaas_landlord'))
+        <div class="login-demo" id="login-demo-strip">
+            <div style="text-align:center">
+                <div style="margin-bottom:8px">Demo login as</div>
+                <button type="button" class="btn bp btn-sm admin-btn">Admin</button>
+                <button type="button" class="btn bo btn-sm staff-btn">Staff</button>
+                <button type="button" class="btn bo btn-sm customer-btn">Customer</button>
+            </div>
+            <div style="border-left:1px solid var(--bd);padding-left:16px;text-align:center">
+                <div style="margin-bottom:8px">Premium add-ons</div>
+                <a href="https://salepropos.com/ecommerce/" class="btn bp btn-sm" target="_blank" rel="noopener">eCommerce</a>
+                <a href="?demo_db_name=sale_woocom" class="btn bo btn-sm demo-btn">WooCommerce</a>
+                <a href="https://lion-coders.com/software/salepro-saas-pos-inventory-saas-php-script"
+                    target="_blank" rel="noopener" class="btn bo btn-sm">SAAS</a>
+            </div>
         </div>
-      </div>
-      @endif
-      <!-- This section for demo only-->
-    </div>
-  </body>
-</html>
-@if(!config('database.connections.saleprosaas_landlord'))
-<script type="text/javascript" src="<?php echo asset('vendor/jquery/jquery.min.js') ?>"></script>
-@else
-<script type="text/javascript" src="<?php echo asset('../../vendor/jquery/jquery.min.js') ?>"></script>
-@endif
-<script>
-    @if(config('database.connections.saleprosaas_landlord'))
-        if(localStorage.getItem("message")) {
-            alert(localStorage.getItem("message"));
-            localStorage.removeItem("message");
-        }
-        numberOfUserAccount = <?php echo json_encode($numberOfUserAccount)?>;
-        $.ajax({
-            type: 'GET',
-            async: false,
-            url: '{{route("package.fetchData", $general_setting->package_id)}}',
-            success: function(data) {
-                if(data['number_of_user_account'] > 0 && data['number_of_user_account'] <= numberOfUserAccount) {
-                    $(".register-section").addClass('d-none');
-                }
+    @endif
+@endsection
+
+@push('scripts')
+    @if(!config('database.connections.saleprosaas_landlord'))
+        <script src="{{ asset('vendor/jquery/jquery.min.js') }}"></script>
+    @else
+        <script src="{{ asset('../../vendor/jquery/jquery.min.js') }}"></script>
+    @endif
+    <script>
+        @if (config('database.connections.saleprosaas_landlord'))
+            if (localStorage.getItem("message")) {
+                alert(localStorage.getItem("message"));
+                localStorage.removeItem("message");
+            }
+            @if(!empty($general_setting->package_id))
+                var numberOfUserAccount = <?php echo json_encode($numberOfUserAccount); ?>;
+                $.ajax({
+                    type: 'GET',
+                    async: false,
+                    url: '{{ route("package.fetchData", $general_setting->package_id) }}',
+                    success: function(data) {
+                        if (data['number_of_user_account'] > 0 && data['number_of_user_account'] <= numberOfUserAccount) {
+                            $(".register-section").hide();
+                        }
+                    }
+                });
+            @endif
+        @endif
+
+        $("div.ly-alert").delay(4000).slideUp(800);
+
+        document.getElementById('togglePassword').addEventListener('click', function() {
+            var pwd = document.getElementById('login-password');
+            var icon = this.querySelector('i');
+            if (pwd.getAttribute('type') === 'password') {
+                pwd.setAttribute('type', 'text');
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            } else {
+                pwd.setAttribute('type', 'password');
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
             }
         });
-    @endif
 
-    $("div.alert").delay(4000).slideUp(800);
+        $('.demo-btn').on('click', function(e) {
+            e.preventDefault();
+            $("input[name='name']").focus().val('admin');
+            $("input[name='password']").focus().val('admin');
+            $('#login-form').attr('action', $(this).attr('href')).submit();
+        });
 
-    //switch theme code
-    var theme = <?php echo json_encode($theme); ?>;
-    if(theme == 'dark') {
-        $('body').addClass('dark-mode');
-        $('#switch-theme i').addClass('dripicons-brightness-low');
-    }
-    else {
-        $('body').removeClass('dark-mode');
-        $('#switch-theme i').addClass('dripicons-brightness-max');
-    }
-
-    $('#togglePassword').click(function() {
-        var passwordField = $("#login-password"); // Select password input
-        var icon = $(this).find("i"); // Select eye icon inside #togglePassword
-
-        if (passwordField.attr("type") === "password") {
-            passwordField.attr("type", "text"); // Show password
-            icon.removeClass("fa-eye-slash").addClass("fa-eye"); // Change icon
-        } else {
-            passwordField.attr("type", "password"); // Hide password
-            icon.removeClass("fa-eye").addClass("fa-eye-slash"); // Change back icon
-        }
-    });
-
-    $('.demo-btn').on('click', function(e) {
-        e.preventDefault();
-        $("input[name='name']").focus().val('admin');
-        $("input[name='password']").focus().val('admin');
-        let form = $('#login-form');
-        form.attr('action', $(this).attr('href'));
-        form.submit();
-    });
-
-
-    $('.admin-btn').on('click', function(){
-        $("input[name='name']").focus().val('admin');
-        $("input[name='password']").focus().val('admin');
-        $('#login-form').submit();
-    });
-
-    $('.staff-btn').on('click', function(){
-        $("input[name='name']").focus().val('staff');
-        $("input[name='password']").focus().val('staff');
-        $('#login-form').submit();
-    });
-
-    $('.customer-btn').on('click', function(){
-        $("input[name='name']").focus().val('james');
-        $("input[name='password']").focus().val('james');
-        $('#login-form').submit();
-    });
-  // ------------------------------------------------------- //
-    // Material Inputs
-    // ------------------------------------------------------ //
-
-    var materialInputs = $('input.input-material');
-
-    // activate labels for prefilled values
-    materialInputs.filter(function() { return $(this).val() !== ""; }).siblings('.label-material').addClass('active');
-
-    // move label on focus
-    materialInputs.on('focus', function () {
-        $(this).siblings('.label-material').addClass('active');
-    });
-
-    // remove/keep label on blur
-    materialInputs.on('blur', function () {
-        $(this).siblings('.label-material').removeClass('active');
-
-        if ($(this).val() !== '') {
-            $(this).siblings('.label-material').addClass('active');
-        } else {
-            $(this).siblings('.label-material').removeClass('active');
-        }
-    });
-</script>
+        $('.admin-btn').on('click', function() {
+            $("input[name='name']").val('admin');
+            $("input[name='password']").val('admin');
+            $('#login-form').submit();
+        });
+        $('.staff-btn').on('click', function() {
+            $("input[name='name']").val('staff');
+            $("input[name='password']").val('staff');
+            $('#login-form').submit();
+        });
+        $('.customer-btn').on('click', function() {
+            $("input[name='name']").val('james');
+            $("input[name='password']").val('james');
+            $('#login-form').submit();
+        });
+    </script>
+@endpush
