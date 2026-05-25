@@ -1,5 +1,5 @@
-*
+/*
+!app/
 !framework/
-!log/
 !logs/
 !.gitignore
