@@ -38,8 +38,10 @@ window.addEventListener('vite:preloadError', e => {
     e.preventDefault();
     setTimeout(() => {
         if (window.__stockyChunkRedirect) return;
-        if (sessionStorage.getItem('stocky-chunk-reload') === '1') return;
+        const count = Number(sessionStorage.getItem('stocky-chunk-reload-count') || '0');
+        if (sessionStorage.getItem('stocky-chunk-reload') === '1' || count >= 2) return;
         sessionStorage.setItem('stocky-chunk-reload', '1');
+        sessionStorage.setItem('stocky-chunk-reload-count', String(count + 1));
         window.location.reload();
     }, 100);
 });
@@ -79,11 +81,16 @@ app.component('apexchart', defineAsyncComponent(() => import('vue3-apexcharts'))
 // router.isReady() the app mounts into a blank shell while the guard awaits
 // auth, which reads as a broken refresh.
 Promise.allSettled([loadLocale(storedLocale()), router.isReady()]).then(() => {
-    // Booted fine — arm the chunk-failure reload again for the next deploy.
-    sessionStorage.removeItem('stocky-chunk-reload');
-    sessionStorage.removeItem('stocky-auth-retry');
     window.__stockyNextMounted = true;
     app.mount('#vue3-app');
+    // Mounting only means the entry bundle ran — the first lazy route chunk can
+    // still 404 after a deploy. Clearing the reload guard immediately caused a
+    // reload loop (mount → clear flag → chunk error → reload → repeat).
+    window.setTimeout(() => {
+        if (!window.__stockyNextMounted) return;
+        sessionStorage.removeItem('stocky-chunk-reload');
+        sessionStorage.removeItem('stocky-auth-retry');
+    }, 8000);
     // Pre-cache every built chunk in the service worker (delayed, best-effort)
     // so an offline reload can open screens that were never visited.
     warmOfflineAssets();

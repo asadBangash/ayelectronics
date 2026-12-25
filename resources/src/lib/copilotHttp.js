@@ -28,8 +28,9 @@ async function request(method, path, body) {
     });
 
     if (res.status === 401 || res.status === 419) {
-        window.location.href = '/login';
-        throw new Error('Unauthenticated');
+        const err = new Error('Unauthenticated');
+        err.status = res.status;
+        throw err;
     }
 
     const data = await res.json().catch(() => ({}));

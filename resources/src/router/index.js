@@ -863,8 +863,10 @@ router.onError((error, to) => {
     // the page refreshed but stayed on the section the user was leaving.
     const msg = String((error && error.message) || '');
     if (/Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|ChunkLoadError/i.test(msg)) {
-        if (sessionStorage.getItem('stocky-chunk-reload') === '1') return;
+        const count = Number(sessionStorage.getItem('stocky-chunk-reload-count') || '0');
+        if (sessionStorage.getItem('stocky-chunk-reload') === '1' || count >= 2) return;
         sessionStorage.setItem('stocky-chunk-reload', '1');
+        sessionStorage.setItem('stocky-chunk-reload-count', String(count + 1));
         window.__stockyChunkRedirect = true;
         try {
             window.location.assign(router.resolve(to && to.fullPath ? to.fullPath : '/').href);

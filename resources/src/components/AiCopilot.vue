@@ -146,12 +146,13 @@ watch(open, (v) => {
   if (v && messages.value.length === 0) greet();
 });
 
-onMounted(async () => {
-  await loadBootstrap();
-  greet();
-  if (enabled.value) {
-    open.value = true;
-  }
+onMounted(() => {
+  // After get_user_auth finishes so copilot never steals the boot redirect.
+  window.setTimeout(async () => {
+    await loadBootstrap();
+    greet();
+    if (enabled.value) open.value = true;
+  }, 2000);
 });
 </script>
 
