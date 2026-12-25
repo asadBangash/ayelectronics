@@ -1368,6 +1368,7 @@
       style: 'btn-link',
     });
   </script>
+  @include('backend.copilot.widget')
 </body>
 
 </html>

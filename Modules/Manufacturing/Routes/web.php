@@ -18,7 +18,7 @@ use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
 */
 
 if(config('database.connections.saleprosaas_landlord')) {
-    Route::middleware(['common', 'auth', 'active', InitializeTenancyByDomain::class,PreventAccessFromCentralDomains::class])->group(function () {
+    Route::middleware(['auth', 'common', 'active', InitializeTenancyByDomain::class,PreventAccessFromCentralDomains::class])->group(function () {
         //production routes
         Route::controller(ProductionController::class)->group(function () {
             Route::prefix('manufacturing/productions')->group(function () {
@@ -39,7 +39,7 @@ if(config('database.connections.saleprosaas_landlord')) {
     });
 }
 else {
-    Route::middleware(['common', 'auth', 'active'])->group(function () {
+    Route::middleware(['auth', 'common', 'active'])->group(function () {
         //production routes
         Route::controller(ProductionController::class)->group(function () {
             Route::prefix('manufacturing/productions')->group(function () {

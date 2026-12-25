@@ -10,7 +10,9 @@
 
 
     <!-- Links -->
-    <link rel="icon" type="image/ico" href="{{ asset('frontend/images') }}/{{$ecommerce_setting->favicon ?? ''}}" />
+    @if(isset($ecommerce_setting) && !empty($ecommerce_setting->favicon))
+    <link rel="icon" type="image/x-icon" href="{{ asset('frontend/images/'.$ecommerce_setting->favicon) }}" />
+    @endif
     <!-- Plugins CSS -->
     <link href="{{ asset('frontend/css/plugins.css') }}" rel="stylesheet" />
 

@@ -23,7 +23,7 @@ return [
     |
     */
     'route_group_config' => [
-        'middleware' => 'web', 'common', 'auth', 'active'
+        'middleware' => ['web', 'auth', 'common', 'active'],
     ],
 
     /*

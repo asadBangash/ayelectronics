@@ -12,6 +12,8 @@ use Stancl\Tenancy\Events\TenancyBootstrapped;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Auth;
+use App\Support\Deployment;
+use Illuminate\Support\Facades\URL;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -28,7 +30,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register()
     {
-        //
+        Deployment::ensureWritableStoragePaths();
     }
 
 
@@ -38,8 +40,16 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(\App\ViewModels\ISmsModel::class, \App\ViewModels\SmsModel::class);
 
         if (app()->runningInConsole()) {
+            Deployment::ensurePublicStorageLink();
+
             return;
         }
+
+        if (parse_url((string) config('app.url'), PHP_URL_SCHEME) === 'https') {
+            URL::forceScheme('https');
+        }
+
+        Deployment::ensurePublicStorageLink();
 
         $translationLogic = function () {
             try {
@@ -79,37 +89,38 @@ class AppServiceProvider extends ServiceProvider
         };
 
         if (config('database.connections.saleprosaas_landlord')) {
-            ///new code for superadmin//
-            if (!app()->bound('tenancy')) {
-                $locale = null;
-                if (config('database.connections.mysql.database') && Schema::hasTable('languages')) {
-                    // Fallback to default language
-                    $default_language = DB::table('languages')->where('is_default', true)->first();
-                    $locale = $default_language->language ?? 'en';
-                } else {
-                    $locale = 'en';
-                }
+            try {
+                if (! app()->bound('tenancy')) {
+                    $locale = null;
+                    if (config('database.connections.mysql.database') && Schema::hasTable('languages')) {
+                        $default_language = DB::table('languages')->where('is_default', true)->first();
+                        $locale = $default_language->language ?? 'en';
+                    } else {
+                        $locale = 'en';
+                    }
 
-                // Finally, set the app locale
-                App::setLocale($locale);
+                    App::setLocale($locale);
 
-                // Check if language file exists
-                $langFile = resource_path("lang/{$locale}.php");
-                if (!file_exists($langFile)) {
-                    $langFile = resource_path("lang/master.php");
-                }
+                    $langFile = resource_path("lang/{$locale}.php");
+                    if (! file_exists($langFile)) {
+                        $langFile = resource_path('lang/master.php');
+                    }
 
-                $transData = include $langFile; // loads the array
-                $translations = [];
-                foreach ($transData as $group => $items) {
-                    foreach ($items as $key => $value) {
-                        $translations["{$group}.{$key}"] = $value;
+                    if (file_exists($langFile)) {
+                        /** @var array $transData */
+                        $transData = include $langFile;
+                        $translations = [];
+                        foreach ($transData as $group => $items) {
+                            foreach ($items as $key => $value) {
+                                $translations["{$group}.{$key}"] = $value;
+                            }
+                        }
+                        app('translator')->addLines($translations, $locale);
                     }
                 }
-                // Merge translations into Laravel's translator
-                app('translator')->addLines($translations, $locale);
+            } catch (\Throwable $e) {
+                //
             }
-            ///new code for superadmin//
 
             Event::listen(TenancyBootstrapped::class, function () use ($translationLogic) {
                 $translationLogic();

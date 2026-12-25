@@ -71,6 +71,7 @@ use App\Http\Controllers\InvoiceSettingController;
 use App\Http\Controllers\ReturnPurchaseController;
 use App\Http\Controllers\ExpenseCategoryController;
 use App\Http\Controllers\InstallmentPlanController;
+use App\Http\Controllers\CopilotController;
 
 Route::get('update-coupon', [CouponController::class, 'updateCoupon']);
 
@@ -96,7 +97,7 @@ Route::group(['middleware' => 'auth'], function() {
     });
 });
 
-Route::group(['middleware' => ['common', 'auth', 'active']], function() {
+Route::group(['middleware' => ['auth', 'common', 'active']], function() {
 
     Route::get('/languages', [LanguageController::class, 'index'])->name('languages');
     Route::post('/languages/create', [LanguageController::class, 'store']);
@@ -109,6 +110,15 @@ Route::group(['middleware' => ['common', 'auth', 'active']], function() {
     Route::post('/translations', [TranslationController::class, 'store']);
     Route::put('/translations/{id}', [TranslationController::class, 'update']);
     Route::delete('/translations/{id}', [TranslationController::class, 'destroy']);
+
+    Route::prefix('copilot')->name('copilot.')->controller(CopilotController::class)->group(function () {
+        Route::get('bootstrap', 'bootstrap')->name('bootstrap');
+        Route::get('conversations', 'conversations')->name('conversations');
+        Route::post('conversations', 'storeConversation')->name('conversations.store');
+        Route::get('conversations/{conversation}/messages', 'messages')->name('conversations.messages');
+        Route::delete('conversations/{conversation}', 'destroyConversation')->name('conversations.destroy');
+        Route::post('chat', 'chat')->name('chat');
+    });
 
     Route::controller(HomeController::class)->group(function () {
         Route::get('/dashboard', 'dashboard');
