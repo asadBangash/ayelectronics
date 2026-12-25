@@ -1,5 +1,5 @@
 <template>
-  <div v-if="enabled" class="copilot-root">
+  <div v-if="showWidget" class="copilot-root">
     <button type="button" class="copilot-fab" aria-label="AI Copilot" @click="open = !open">
       <MessageOutlined />
     </button>
@@ -47,7 +47,7 @@
 </template>
 
 <script setup>
-import { ref, watch, nextTick, onMounted } from 'vue';
+import { ref, computed, watch, nextTick, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { MessageOutlined, CloseOutlined, PlusOutlined } from '@ant-design/icons-vue';
 import { useUiStore } from '../stores/ui';
@@ -58,9 +58,11 @@ const ui = useUiStore();
 const auth = useAuthStore();
 const route = useRoute();
 
-const enabled = ref(true);
 const configured = ref(false);
+const bootstrapOk = ref(false);
+const bootstrapError = ref('');
 const open = ref(false);
+const showWidget = computed(() => auth.loaded && !!auth.user);
 const loading = ref(false);
 const draft = ref('');
 const conversationId = ref(null);
@@ -73,7 +75,14 @@ function greet() {
     role: 'assistant',
     text: `Hi${userName.value ? ', ' + userName.value : ''}! I know Stocky Next (this admin at /next). Ask about products, stock, sales, reports, or where to click.`,
   }];
-  if (!configured.value) {
+  if (bootstrapError.value) {
+    messages.value.push({ role: 'system', text: bootstrapError.value });
+  } else if (!bootstrapOk.value) {
+    messages.value.push({
+      role: 'system',
+      text: 'Copilot is turned off in server settings.',
+    });
+  } else if (!configured.value) {
     messages.value.push({
       role: 'system',
       text: 'OPENAI_API_KEY is not set on the server. The widget works, but AI replies need that key in .env.',
@@ -82,13 +91,22 @@ function greet() {
 }
 
 async function loadBootstrap() {
+  bootstrapError.value = '';
   try {
     const data = await copilotHttp.bootstrap();
     configured.value = !!data.configured;
     userName.value = data.user_name || auth.username || '';
-    enabled.value = data.enabled !== false;
+    bootstrapOk.value = data.enabled !== false;
   } catch (e) {
-    enabled.value = false;
+    bootstrapOk.value = false;
+    const status = e && e.status;
+    if (status === 403) {
+      bootstrapError.value = 'Copilot is not enabled for this account.';
+    } else if (status === 401 || status === 419) {
+      bootstrapError.value = 'Session expired. Refresh the page or sign in again.';
+    } else {
+      bootstrapError.value = 'Could not reach Copilot. You can try again in a moment.';
+    }
   }
 }
 
@@ -146,13 +164,29 @@ watch(open, (v) => {
   if (v && messages.value.length === 0) greet();
 });
 
+async function initCopilot() {
+  if (!auth.loaded) {
+    await auth.load();
+  }
+  await loadBootstrap();
+  greet();
+  open.value = true;
+}
+
 onMounted(() => {
-  // After get_user_auth finishes so copilot never steals the boot redirect.
-  window.setTimeout(async () => {
-    await loadBootstrap();
-    greet();
-    if (enabled.value) open.value = true;
-  }, 2000);
+  // Wait until auth store is ready (router guard usually already loaded it).
+  const start = () => {
+    window.setTimeout(() => initCopilot().catch(() => {}), auth.loaded ? 300 : 1500);
+  };
+  if (auth.loaded) start();
+  else {
+    const stop = watch(() => auth.loaded, (v) => {
+      if (v) {
+        stop();
+        start();
+      }
+    });
+  }
 });
 </script>
 

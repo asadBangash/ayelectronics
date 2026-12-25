@@ -17,7 +17,12 @@ class CopilotPermissionGate
             return false;
         }
 
-        return $user->roles()->exists();
+        if ($user->roles()->exists()) {
+            return true;
+        }
+
+        // Many Stocky installs only set role_id (legacy) without a pivot row.
+        return (int) ($user->role_id ?? 0) > 0;
     }
 
     public function hasPermission(User $user, string $permission): bool

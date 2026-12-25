@@ -36,6 +36,7 @@ async function request(method, path, body) {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
         const err = new Error(data.message || `HTTP ${res.status}`);
+        err.status = res.status;
         err.data = data;
         throw err;
     }
