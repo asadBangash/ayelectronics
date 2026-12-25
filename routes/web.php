@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\Store\MessageController;
 use App\Http\Controllers\Api\Store\MyOrdersApiController;
 use App\Http\Controllers\Api\Store\PaymentProofController;
 use App\Http\Controllers\Api\Store\NewsletterController;
+use App\Http\Controllers\CopilotController;
 use App\Http\Controllers\QuickBooksController;
 use App\Http\Controllers\RealEstateStoreController;
 use App\Http\Controllers\StoreAuthController;
@@ -418,6 +419,15 @@ Route::group(['middleware' => ['web', 'auth:web', 'Is_Active']], function () {
     // Google Sheets OAuth
     Route::get('/google-sheets/connect', [\App\Http\Controllers\Integrations\GoogleSheetsOAuthController::class, 'connect'])->name('google_sheets.connect');
     Route::get('/google-sheets/callback', [\App\Http\Controllers\Integrations\GoogleSheetsOAuthController::class, 'callback'])->name('google_sheets.callback');
+
+    Route::prefix('copilot')->name('copilot.')->controller(CopilotController::class)->group(function () {
+        Route::get('bootstrap', 'bootstrap')->name('bootstrap');
+        Route::get('conversations', 'conversations')->name('conversations');
+        Route::post('conversations', 'storeConversation')->name('conversations.store');
+        Route::get('conversations/{conversation}/messages', 'messages')->name('conversations.messages');
+        Route::delete('conversations/{conversation}', 'destroyConversation')->name('conversations.destroy');
+        Route::post('chat', 'chat')->name('chat');
+    });
 });
 
 // ------------------------------------------------------------------\\

@@ -82,6 +82,7 @@
 
     <!-- Theme customizer (left drawer + floating handle), like legacy. -->
     <Customizer />
+    <AiCopilot />
   </a-layout>
 </template>
 
@@ -93,6 +94,7 @@ import SidebarLarge from '../components/SidebarLarge.vue';
 import SidebarFlat from '../components/SidebarFlat.vue';
 import AppTopbar from '../components/AppTopbar.vue';
 import Customizer from '../components/Customizer.vue';
+import AiCopilot from '../components/AiCopilot.vue';
 import { useUiStore } from '../stores/ui';
 import { useAuthStore } from '../stores/auth';
 import { t as tf } from '../i18n';
