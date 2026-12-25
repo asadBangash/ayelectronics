@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\Store\PickupBranchesController;
 use App\Http\Controllers\Api\Store\ShippingMethodsController;
 use App\Http\Controllers\Api\Store\SubscriberController;
 use App\Http\Controllers\Api\Store\TaxRatesController;
+use App\Http\Controllers\CopilotController;
 use App\Http\Controllers\KnowledgeBaseArticleController;
 use App\Http\Controllers\KnowledgeBaseArticleGroupController;
 use Illuminate\Http\Request;
@@ -1407,6 +1408,16 @@ Route::middleware(['auth:api', 'Is_Active', 'request.safety', 'token.timeout'])-
     // ------------------------------------------------------------------\\
 
     Route::get('get_user_auth', 'UserController@GetUserAuth');
+
+    Route::prefix('copilot')->controller(CopilotController::class)->group(function () {
+        Route::get('bootstrap', 'bootstrap');
+        Route::get('conversations', 'conversations');
+        Route::post('conversations', 'storeConversation');
+        Route::get('conversations/{conversation}/messages', 'messages');
+        Route::delete('conversations/{conversation}', 'destroyConversation');
+        Route::post('chat', 'chat');
+    });
+
     Route::get('users_list_for_select', 'UserController@listForSelect');
     Route::get('check_phone_duplicate', 'UserController@checkPhoneDuplicate');
     Route::resource('users', 'UserController');

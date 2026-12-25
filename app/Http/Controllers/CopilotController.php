@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CopilotConversation;
 use App\Models\CopilotMessage;
+use App\Models\User;
 use App\Services\Copilot\CopilotAgent;
 use App\Services\Copilot\CopilotContextBuilder;
 use App\Services\Copilot\CopilotPermissionGate;
@@ -19,7 +20,7 @@ class CopilotController extends Controller
         protected CopilotAgent $agent
     ) {
         $this->middleware(function ($request, $next) {
-            $user = Auth::guard('web')->user();
+            $user = $this->copilotUser();
             if (! $this->gate->userCanAccessCopilot($user)) {
                 return response()->json(['message' => 'Copilot is not available for this account.'], 403);
             }
@@ -28,9 +29,14 @@ class CopilotController extends Controller
         });
     }
 
+    protected function copilotUser(): ?User
+    {
+        return Auth::guard('api')->user() ?? Auth::guard('web')->user();
+    }
+
     public function bootstrap(Request $request): JsonResponse
     {
-        $user = Auth::guard('web')->user();
+        $user = $this->copilotUser();
         $displayName = trim(($user->firstname ?? '').' '.($user->lastname ?? '')) ?: ($user->username ?? 'Admin');
 
         return response()->json([
@@ -38,15 +44,15 @@ class CopilotController extends Controller
             'user_name' => $displayName,
             'configured' => (bool) config('copilot.api_key'),
             'routes' => [
-                'chat' => route('copilot.chat'),
-                'conversations' => route('copilot.conversations'),
+                'chat' => url('/api/copilot/chat'),
+                'conversations' => url('/api/copilot/conversations'),
             ],
         ]);
     }
 
     public function conversations(): JsonResponse
     {
-        $user = Auth::guard('web')->user();
+        $user = $this->copilotUser();
         $items = CopilotConversation::query()
             ->where('user_id', $user->id)
             ->orderByDesc('updated_at')
@@ -58,7 +64,7 @@ class CopilotController extends Controller
 
     public function storeConversation(Request $request): JsonResponse
     {
-        $user = Auth::guard('web')->user();
+        $user = $this->copilotUser();
         $page = $request->input('page_context');
 
         $conversation = CopilotConversation::create([
@@ -100,7 +106,7 @@ class CopilotController extends Controller
             'page_context' => 'nullable|array',
         ]);
 
-        $user = Auth::guard('web')->user();
+        $user = $this->copilotUser();
         $pageContext = $this->contextBuilder->build($user, $request, $request->input('page_context'));
 
         $conversationId = $request->input('conversation_id');
@@ -137,7 +143,7 @@ class CopilotController extends Controller
 
     protected function authorizeConversation(CopilotConversation $conversation): void
     {
-        if ((int) $conversation->user_id !== (int) Auth::guard('web')->id()) {
+        if ((int) $conversation->user_id !== (int) $this->copilotUser()?->id) {
             abort(403);
         }
     }

@@ -10,6 +10,9 @@ function csrfHeaders() {
     return meta ? { 'X-CSRF-TOKEN': meta.getAttribute('content') } : {};
 }
 
+/** Same auth as the admin SPA: Passport laravel_token + X-XSRF-TOKEN (see lib/http.js). */
+const BASE = '/api/copilot/';
+
 async function request(method, path, body) {
     const headers = {
         Accept: 'application/json',
@@ -20,7 +23,7 @@ async function request(method, path, body) {
         headers['Content-Type'] = 'application/json';
     }
 
-    const res = await fetch('/copilot/' + path.replace(/^\//, ''), {
+    const res = await fetch(BASE + path.replace(/^\//, ''), {
         method,
         credentials: 'same-origin',
         headers,
